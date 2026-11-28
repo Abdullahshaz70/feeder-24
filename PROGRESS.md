@@ -53,7 +53,7 @@ Status legend: ✅ done · 🔄 in progress · ⬜ not started.
 ---
 
 ## PHASE 5 — Integration & Submit  (whole team, ~16:00–17:45)
-- [ ] ⬜ All three models merged into `main`; `run.py` produces A+B+C end-to-end on `data/test`.
+- [x] ✅ Tasks A, B and C integrated on `main` at `ca78857`. The verified CLI produced 2,400 / 14,400 / 14,400 rows on `data/test`.
 - [ ] ⬜ MVP demo rehearsed (a judge will watch it run).
 - [ ] ⬜ MODEL_CARD complete (all sections, model size, full run time).
 - [ ] ⬜ Submit 3 CSVs via Classroom form (≤6 submits, last counts — submit sparingly).
