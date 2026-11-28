@@ -92,3 +92,5 @@ latest `core/`. While `core` is stub-only, mock `feats` so you're never blocked.
 From the repository root, run `python task_a/train.py` once to create `task_a/models/trip.pkl` on a fresh checkout with the organizer's training files. Hamza's working copy already has the fitted model.
 
 Run `python -m task_a.model --input data/test --out outputs/submission_a.csv` to generate Task A alone. The MVP calls `task_a.model.predict_trip(data, feats)` with the same objects used by the demand model. Run `python -m unittest task_a.test_features` for the cutoff and window-isolation regression checks. The model card records the selected features, validation results and locked threshold.
+
+**Packaged model update:** Fresh checkouts now include `task_a/models/trip.pkl`. Skip the training step above for normal inference.
