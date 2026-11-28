@@ -33,3 +33,8 @@ submission_*.csv
 # Team deliverables (other PDFs, e.g. the organizer brief, stay untracked)
 !FEEDER-24_Presentation.pdf
 !FEEDER-24_Revision_Guide.pdf
+
+# Watchdog runtime files (local only)
+/keep_alive.log
+/tunnel_url.txt
+/dashboard_link.txt
