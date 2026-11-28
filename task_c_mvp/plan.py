@@ -3,6 +3,7 @@ from itertools import product
 
 import numpy as np
 import pandas as pd
+from task_c_mvp import risk
 
 # Selected by chronological replay (pre-June forecaster, real June demand), choosing
 # on June 1-15 and reporting June 17-29 (task_c_mvp/validate_softcaps.py and
@@ -11,7 +12,7 @@ import pandas as pd
 #   greedy soft, 7.5%     81,105      beam soft, 7.5%   78,251  <- shipped
 DEFAULT_MARGIN = 0.075
 DEFAULT_SOFT_CAPS = True  # rules 5/6 are charges of 15/hour in the brief, not bans
-DEFAULT_PLANNER = "beam"  # whole-day look-ahead; "greedy" = hour-by-hour (original)
+DEFAULT_PLANNER = "beam"  # The calibrated risk alternative regressed in the April replay.
 BEAM_WIDTH = 16
 DAY = ["window_id", "date", "grid_station"]
 HOUR = DAY + ["hour"]
@@ -174,6 +175,10 @@ def make_plan(sub_b, station_supply, feeders, *, task_b_rows=None, safety_margin
         raise ValueError("Station supply includes hours with no matching feeder forecasts")
     station_counts = feeders.groupby("grid_station").size()
     frame = frame.sort_values(HOUR + ["feeder_id"])
+    calibration = {}
+    if planner == "risk" and soft_caps and safety_margin == DEFAULT_MARGIN:
+        with np.load(risk.MODEL_PATH, allow_pickle=False) as archive:
+            calibration = dict(archive)
     outputs = []
     for (_, _, station), group in frame.groupby(DAY, sort=False):
         first = group[group.hour == 0]
@@ -184,7 +189,12 @@ def make_plan(sub_b, station_supply, feeders, *, task_b_rows=None, safety_margin
         demand = group.demand_mw.to_numpy().reshape(24, count)
         supply = group.available_mw.to_numpy().reshape(24, count)[:, 0]
         weights, critical = first.priority_weight.to_numpy(), first.critical.to_numpy(dtype=bool)
-        if planner == "beam" and soft_caps:
+        ids = calibration.get(f"{station}_ids")
+        if (ids is not None and np.array_equal(ids, first.feeder_id.to_numpy())
+                and (~critical).sum() <= 12):
+            decisions = risk.plan_risk(demand, supply, weights, critical,
+                                       calibration[f"{station}_mean"], calibration[f"{station}_cov"])
+        elif planner in ("risk", "beam") and soft_caps:
             decisions = plan_beam(demand, supply, weights, critical, safety_margin)
         else:  # greedy hour-by-hour; the only mode that supports hard caps
             decisions = plan_station(demand, supply, weights, critical, safety_margin, soft_caps)
