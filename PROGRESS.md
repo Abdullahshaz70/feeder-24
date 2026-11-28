@@ -1,0 +1,63 @@
+# FEEDER-24 — Progress Tracker
+
+Tick a box when it's **done and verified**. Each step says *how to know it's done*.
+Status legend: ✅ done · 🔄 in progress · ⬜ not started.
+
+---
+
+## PHASE 0 — Setup (everyone, ~once)
+- [x] ✅ Repo created, public, 3 lane branches — https://github.com/Abdullahshaz70/feeder-24
+- [x] ✅ READMEs + CONTRACT written
+- [ ] ⬜ Each teammate cloned, unzipped data into `data/`, `pip install -r requirements.txt`
+  - *Done when:* `python -X utf8 -c "from core.load import load_folder; print(load_folder('data/test')['feeders'].shape)"` prints `(40, 9)`.
+
+---
+
+## PHASE 1 — Data Core  (Abdullah Shahzad)  ✅ DONE
+- [x] ✅ `load_folder()` cleans data (UTC→PKT, kW→MW, offline rows, dedup, outliers)
+  - *Verified:* `max load_mw` ≈ 13 (not 11,000); 32,218 offline rows masked.
+- [x] ✅ `build_features()` — unified train/test hourly features
+  - *Verified:* builds without error, 385,935 train rows × 32 cols.
+- [x] ✅ MODEL_CARD "Data preparation" section filled.
+
+## PHASE 2 — Task B Demand  (Abdullah Shahzad)  ✅ DONE
+- [x] ✅ `train_demand.py` trains + saves `core/models/demand.pkl`
+  - *Verified:* `VALIDATION RMSE=0.631 MW  R²=0.889` (baseline 1.258).
+- [x] ✅ `predict_demand()` → valid `submission_b.csv`
+  - *Verified:* 14,400 rows, 0 nulls, 0 negatives, mean 3.33 MW.
+- [x] ✅ MODEL_CARD "Task B" section filled.
+- [ ] ⬜ *(optional)* squeeze more accuracy / feature tuning — **low priority, don't over-tune.**
+
+---
+
+## PHASE 3 — Task A Trip Risk  (Hamza Zeeshan)  🔄 NEXT
+- [ ] ⬜ Pull `main`, confirm `build_features(data)` runs on his machine.
+- [ ] ⬜ Build block-level training frame from `task_a_labels.csv` + aggregated features + trip history.
+- [ ] ⬜ Train LightGBM classifier → `task_a/models/trip.pkl`.
+- [ ] ⬜ Pick F1 cut-off on time-based CV **before any scoreboard** (write it in MODEL_CARD).
+- [ ] ⬜ `predict_trip(data, feats)` → valid `submission_a.csv` (2,400 rows, trip_prob∈[0,1]).
+  - *Done when:* CV ROC-AUC + F1 reported in MODEL_CARD and submission validates.
+
+## PHASE 4 — Task C Shedding + MVP  (Abdullah Shafique)  🔄 NEXT
+- [ ] ⬜ Pull `main`, confirm `predict_demand(data)` runs on his machine.
+- [ ] ⬜ `make_plan()` greedy optimizer (priority_weight×demand, critical-safe, 2h/6h caps, pick-up).
+- [ ] ⬜ Replay simulator to tune `safety_margin`; beat the "shed nothing" cost.
+- [ ] ⬜ `run.py` entry point → writes all 3 submission CSVs from a folder.
+- [ ] ⬜ Streamlit MVP: pick station+day, show forecast/risk/plan, download 3 CSVs.
+  - *Done when:* `python run.py --input data/test --out outputs/` makes 3 valid CSVs and the app runs.
+
+---
+
+## PHASE 5 — Integration & Submit  (whole team, ~16:00–17:45)
+- [ ] ⬜ All three models merged into `main`; `run.py` produces A+B+C end-to-end on `data/test`.
+- [ ] ⬜ MVP demo rehearsed (a judge will watch it run).
+- [ ] ⬜ MODEL_CARD complete (all sections, model size, full run time).
+- [ ] ⬜ Submit 3 CSVs via Classroom form (≤6 submits, last counts — submit sparingly).
+- [ ] ⬜ Submit code zip + MODEL_CARD.md.
+
+---
+
+### What to do RIGHT NOW
+1. **Shahzad:** core + Task B done. Build `run.py` + stubs so the team can run end-to-end today, then help integrate.
+2. **Hamza:** start Phase 3 (Task A).
+3. **Shafique:** start Phase 4 (Task C + MVP).

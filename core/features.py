@@ -35,13 +35,13 @@ def _mask_shed_pickup(meter: pd.DataFrame, shedding: pd.DataFrame) -> pd.DataFra
     shed = shedding[["feeder_id", "window_id", "ts_local"]].copy()
     shed["is_shed"] = True
     m = m.merge(shed, on=["feeder_id", "window_id", "ts_local"], how="left")
-    m["is_shed"] = m["is_shed"].fillna(False)
+    m["is_shed"] = m["is_shed"].eq(True)
     # pick-up: first hour after a shed hour = shed shifted +1h, not itself shed
     pk = shed.copy()
     pk["ts_local"] = pk["ts_local"] + pd.Timedelta(hours=1)
     pk = pk.rename(columns={"is_shed": "is_pickup"})
     m = m.merge(pk, on=["feeder_id", "window_id", "ts_local"], how="left")
-    m["is_pickup"] = m["is_pickup"].fillna(False) & (~m["is_shed"])
+    m["is_pickup"] = m["is_pickup"].eq(True) & (~m["is_shed"])
     m.loc[m["is_shed"] | m["is_pickup"], "load_mw"] = np.nan
     return m.drop(columns=["is_shed", "is_pickup"])
 
