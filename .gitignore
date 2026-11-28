@@ -27,3 +27,5 @@ submission_*.csv
 
 # Local submission package (CSVs + zip are uploaded to the forms, not committed)
 /submission/
+.vercel
+.env*
