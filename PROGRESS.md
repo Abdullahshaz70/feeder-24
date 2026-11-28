@@ -82,3 +82,9 @@ Status legend: ✅ done · 🔄 in progress · ⬜ not started.
 - [x] **MVP:** added CSV download (backend `GET /submissions/{file}` + A/B/C buttons in the header); `/models` reads metrics from the saved model; offline `demo.json` regenerated from the new models.
 - [x] All tests pass: Task A (3), Task C (16), `backend/verify.py` (downloads identical to `run.py`), frontend production build.
 - [x] Submission files regenerated and checked against the organizer templates.
+
+## Score push · Shahzad · 28 Nov ~15:45 (leaderboard was A 11.28 / B 12.74 / C 22.61)
+All choices made on our own validation, never on the leaderboard.
+- [x] **Task B:** two-model Huber ensemble (MW + MW÷7-day-mean), trip-outage hours dropped from the target. Day-ahead backtest **0.491 → 0.474 MW**; 45-day holdout R² 0.937.
+- [x] **Task C:** margin re-selected with the new forecaster → still soft caps + 7.5%; June holdout cost **81,105**.
+- [x] **Task A:** tested temperature/load-trend features, bigger models, and target-day shedding. None beat Hamza's model on forward CV → unchanged.

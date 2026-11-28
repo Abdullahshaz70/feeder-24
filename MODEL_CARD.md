@@ -25,19 +25,24 @@ Four expanding chronological folds (July 2025–May 2026, 52,740 blocks) gave RO
 The final fit used 75,480 blocks. The saved model is 61,699 bytes. Median Task A inference was 0.26 s per window after shared hourly feature construction.
 
 ## Task B — Demand forecast (Shahzad)
-- Model: LightGBM regressor, 28 features: calendar, target-hour weather, temperature
+- Model: average of two LightGBM regressors (Huber loss, 500 trees each): one predicts
+  MW directly, one predicts MW ÷ the feeder's 7-day mean. 28 features: calendar, target-hour weather, temperature
   change vs 24 h earlier, feeder metadata, and **day-ahead** load history only: same
   hour 1/2/3/7 days earlier, same-hour 7-day mean/max, previous-day mean/max, 7-day
   mean/std. Every load feature for day D uses loads up to 23:00 of D-1 and at most 7
   days back, exactly what a test window provides. Shed and pick-up hours are nulled in
   history for train and test alike. One feature builder serves train and test.
+  Training target excludes shed, pick-up and trip-outage hours (metered load there is
+  below true demand).
 - Validation: **honest day-ahead backtest** (`python -m core.backtest_demand`: 19
-  held-out days rebuilt as test-style windows, 14,244 feeder-hours) **RMSE 0.661 MW**;
-  45-day holdout RMSE 0.649 MW, R² 0.882 (hour-of-day baseline 1.026).
+  held-out days rebuilt as test-style windows, 13,758 feeder-hours, truth = clean
+  demand) **RMSE 0.474 MW** (single L2 model on the same protocol: 0.491; Huber,
+  ratio target, larger trees and ensembles compared on this backtest only).
+  45-day holdout RMSE 0.472 MW, R² 0.937 (same-hour 7-day mean baseline 0.955).
 - Correction made during the day: the first version used rolling means that included
-  same-day hours. It reported RMSE 0.631, but the day-ahead backtest gave **1.033**.
-  The rebuilt features cut the true day-ahead error by 36%.
-- Model size 3.3 MB; train time ~35 s.
+  same-day hours. It reported RMSE 0.631, but the day-ahead backtest gave **1.033**
+  (0.661 after the fix, with trip hours still in the truth).
+- Model size 2.3 MB; train time ~50 s.
 
 ## Task C — Shedding plan (Shafique)
 - Hourly, evaluate all feeder subsets at each station (critical feeders never shed).
@@ -50,14 +55,15 @@ The final fit used 75,480 blocks. The saved model is 61,699 bytes. Median Task A
   June, real June demand, supply = 80/90/100/110% of prior-week typical load (×0.85
   from 17:00; 80% added because real test supply covers a median 94% and p10 74% of
   demand). Hard vs soft caps × margins 0–15%, chosen on June 1–15, reported on June 17–29.
-- **Chosen: soft caps, safety margin 7.5%.** Holdout cost **83,800** vs **194,320**
-  for the earlier default (hard caps, 0%) and **547,016** for shedding nothing
-  (−57% and −85%); overloaded station-hours 191 vs 798 vs 2,109.
+- **Chosen: soft caps, safety margin 7.5%** (same choice with the old and new Task B
+  forecaster). With the shipped forecaster: holdout cost **81,105** vs **180,565** for
+  the earlier default (hard caps, 0%) and **547,016** for shedding nothing (−55% and
+  −85%); overloaded station-hours 154 vs 723 vs 2,109.
 
 ## System
-- Both packaged models total **3.35 MB** (3,348,301 bytes).
+- Both packaged models total **2.38 MB** (2,379,682 bytes).
 - Full run (`python run.py --input data/test --out submission/`, all 15 windows, A+B+C)
-  **8.9 s** wall time including Python startup, on a Windows laptop.
+  **9.1 s** wall time including Python startup, on a Windows laptop.
 - MVP: React frontend + local FastAPI backend (`backend/`) that loads the same models
   once, shows forecast / trip risk / shedding plan per station and day, and downloads
   `submission_a/b/c.csv` (verified identical to `run.py` by `backend/verify.py`).

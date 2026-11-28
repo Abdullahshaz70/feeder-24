@@ -40,9 +40,18 @@ data = load_folder("data/train")
 ref = clean_reference(data)
 training = dict(data)
 training["meter"] = data["meter"].loc[data["meter"].ts_local < CUTOFF]
-feats = build_features(training).dropna(subset=["load_mw"])
-model = lgb.LGBMRegressor(n_estimators=250, num_leaves=64, learning_rate=.05,
-                          random_state=42, verbosity=-1, n_jobs=4).fit(feats[FEATURES], feats.load_mw)
+from core.demand import fit_models, predict_bundle, training_frame
+
+
+class Forecaster:  # same model family as the shipped Task B model, fitted before June only
+    def __init__(self, bundle):
+        self.bundle = bundle
+
+    def predict(self, X):
+        return predict_bundle(self.bundle, X)
+
+
+model = Forecaster(fit_models(training_frame(build_features(training), data["trips"])))
 configs = [("nothing", None)] + [(mode, m) for mode in ("hard", "soft") for m in MARGINS]
 results = {}
 for label, days in [("selection", range(1, 16, 2)), ("holdout", range(17, 31, 2))]:
