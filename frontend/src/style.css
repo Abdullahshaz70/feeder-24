@@ -186,6 +186,20 @@ nav a:not(.active):hover {
 .tools {
   gap: 9px;
 }
+.downloads {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #97a5ad;
+}
+.downloads .btn {
+  min-width: 30px;
+  padding: 0 8px;
+}
+.download-error {
+  color: #f87171;
+  max-width: 180px;
+}
 .crumb {
   font-size: 13px;
   color: #97a5ad;

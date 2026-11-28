@@ -8,7 +8,7 @@ import os
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 from pipeline import Pipeline
 
@@ -83,11 +83,37 @@ def overview(station: str, window: int):
 @app.get("/models")
 def models():
     p = app.state.pipeline
-    return {"source": "MODEL_CARD.md · recorded validation", "metrics": {
-        "demand": {"RMSE (MW)": 0.631, "R²": 0.889},
+    bundle = getattr(p, "demand_bundle", None) or {}
+    demand = {"RMSE (MW)": round(float(bundle["val_rmse"]), 4), "R²": round(float(bundle["val_r2"]), 4)} \
+        if "val_rmse" in bundle else {}
+    demand["Day-ahead RMSE (MW)"] = 0.661  # core/backtest_demand.py, recorded in MODEL_CARD.md
+    return {"source": "Saved model bundle + MODEL_CARD.md · recorded validation", "metrics": {
+        "demand": demand,
         "trip": {"ROC-AUC": 0.7864, "F1": 0.3624}},
-        "cohorts": {"demand": "Last 45 days held out", "trip": "June chronological holdout"},
+        "cohorts": {"demand": "Last 45 days held out; day-ahead backtest on 19 held-out days",
+                    "trip": "June chronological holdout"},
         "threshold": p.threshold, "importance": p.importance, "errors": p.errors}
+
+
+SUBMISSIONS = {  # file -> (pipeline attribute, columns), exactly the organizer templates
+    "submission_a.csv": ("risk", ["row_id", "trip_prob", "trip_flag"]),
+    "submission_b.csv": ("forecast", ["row_id", "demand_mw"]),
+    "submission_c.csv": ("plan", ["row_id", "shed"]),
+}
+
+
+@app.get("/submissions/{name}")
+def submission(name: str):
+    """Download one of the three submission files, built from the models' outputs
+    for the loaded folder (same numbers as `python run.py`)."""
+    if name not in SUBMISSIONS:
+        raise HTTPException(404, "Unknown submission file")
+    attribute, columns = SUBMISSIONS[name]
+    frame = getattr(app.state.pipeline, attribute)
+    if frame is None:
+        raise HTTPException(503, {"status": "unavailable", "component": attribute})
+    return Response(frame[columns].to_csv(index=False), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 class Scenario(BaseModel):

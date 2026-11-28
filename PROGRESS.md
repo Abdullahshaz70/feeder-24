@@ -75,3 +75,10 @@ Status legend: ✅ done · 🔄 in progress · ⬜ not started.
 - **MVP integration** — The training and inference source is on `lane/hamza-task-a`. The verified model is local to Hamza's checkout. On a fresh checkout, run `python task_a/train.py` once with the organizer's training files before the demo. At demo time call `task_a.model.predict_trip(data, feats)` with the shared loader and hourly features.
 
 **Model handoff update:** The verified classifier is now packaged at `task_a/models/trip.pkl`. A fresh checkout can run inference immediately after dependency and input-data setup. Training is optional.
+
+## Pre-submission audit · Shahzad · 28 Nov 14:58
+- [x] **Task B fixed (core/features.py):** features now use only data up to the previous midnight (≤7 days), exactly like a test window. Honest day-ahead RMSE **1.033 → 0.661 MW** (`python -m core.backtest_demand`). Model retrained.
+- [x] **Task C improved (task_c_mvp/plan.py):** rules 5/6 treated as 15/hour charges (`soft_caps=True`) + 7.5% safety margin. June holdout replay cost **194,320 → 83,800** (`python -m task_c_mvp.validate_softcaps`). Hard-cap mode still available (`soft_caps=False`) and still tested.
+- [x] **MVP:** added CSV download (backend `GET /submissions/{file}` + A/B/C buttons in the header); `/models` reads metrics from the saved model; offline `demo.json` regenerated from the new models.
+- [x] All tests pass: Task A (3), Task C (16), `backend/verify.py` (downloads identical to `run.py`), frontend production build.
+- [x] Submission files regenerated and checked against the organizer templates.

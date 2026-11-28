@@ -34,5 +34,14 @@ with patch.dict(os.environ, FEEDER_OPERATOR_TOKEN=token), TestClient(app) as cli
     assert client.get("/stations/unknown/windows/0").status_code == 404
     assert client.get("/health", headers={"Origin": "https://unrelated.invalid"}).headers.get("access-control-allow-origin") is None
     assert client.get("/health", headers={"Origin": "http://127.0.0.1:5173"}).headers["access-control-allow-origin"] == "http://127.0.0.1:5173"
+    import io
+    import pandas as pd
+    for name, reference in [("submission_a.csv", risk), ("submission_b.csv", demand), ("submission_c.csv", plan)]:
+        res = client.get("/submissions/" + name)
+        assert res.status_code == 200 and res.headers["content-type"].startswith("text/csv")
+        pd.testing.assert_frame_equal(pd.read_csv(io.StringIO(res.text)),
+                                      pd.read_csv(io.StringIO(reference.to_csv(index=False))))
+    assert client.get("/submissions/../app.py").status_code == 404
+    assert client.get("/submissions/secret.csv").status_code == 404
     print(f"Matched {len(risk)} trip, {len(demand)} demand and {len(plan)} plan rows. "
           f"Scenario changed {sum(r['shed'] for r in baseline)} to {sum(r['shed'] for r in scenario)} feeder-hours.")

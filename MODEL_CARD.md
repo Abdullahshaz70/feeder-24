@@ -25,17 +25,39 @@ Four expanding chronological folds (July 2025–May 2026, 52,740 blocks) gave RO
 The final fit used 75,480 blocks. The saved model is 61,699 bytes. Median Task A inference was 0.26 s per window after shared hourly feature construction.
 
 ## Task B — Demand forecast (Shahzad)
-- Model: LightGBM regressor, 24 features (calendar, weather, feeder metadata, causal
-  lag/rolling load: lag_24/168, roll_mean_24/72, recent_mean_48, hour-of-day mean,
-  feeder mean). Unified train/test feature builder → train/inference parity.
-- Validation (time-based, last 45 days held out): **RMSE 0.631 MW, R² 0.889**
-  vs hour-of-day-mean baseline RMSE 1.258. Training rows: 385,935.
-- Model size 3.5 MB; train time ~35 s.
+- Model: LightGBM regressor, 28 features: calendar, target-hour weather, temperature
+  change vs 24 h earlier, feeder metadata, and **day-ahead** load history only: same
+  hour 1/2/3/7 days earlier, same-hour 7-day mean/max, previous-day mean/max, 7-day
+  mean/std. Every load feature for day D uses loads up to 23:00 of D-1 and at most 7
+  days back, exactly what a test window provides. Shed and pick-up hours are nulled in
+  history for train and test alike. One feature builder serves train and test.
+- Validation: **honest day-ahead backtest** (`python -m core.backtest_demand`: 19
+  held-out days rebuilt as test-style windows, 14,244 feeder-hours) **RMSE 0.661 MW**;
+  45-day holdout RMSE 0.649 MW, R² 0.882 (hour-of-day baseline 1.026).
+- Correction made during the day: the first version used rolling means that included
+  same-day hours. It reported RMSE 0.631, but the day-ahead backtest gave **1.033**.
+  The rebuilt features cut the true day-ahead error by 36%.
+- Model size 3.3 MB; train time ~35 s.
 
 ## Task C — Shedding plan (Shafique)
-- Hourly, evaluate all eligible feeder subsets at each station. Minimize weighted lost MW within the supply budget, include restoration pick-up, keep critical feeders on, and enforce 2 consecutive / 6 daily scheduled hours. When the margin is infeasible, minimize predicted excess. At zero supply with positive critical demand, preserve the scheduled-outage allowance. Stations with more than 12 switchable feeders use a bounded greedy search.
-- Safety margin **0%** had the lowest replay cost among seven margins (0–15%) on eight June selection dates. A separate forecaster trained before June supplied historical predictions. Seven later June dates, five stations and three simulated supply profiles gave **105,359.44** cost versus **343,040.96** for shedding nothing (69.3% lower). Supply was synthesized from the previous week's same-hour loads. On holdout, 75.1% of demand was observed after cleaning and the remainder used prior-week estimates. Observed weather substitutes for historical forecasts.
+- Hourly, evaluate all feeder subsets at each station (critical feeders never shed).
+  Keep forecast draw, including restoration pick-up, under `available_mw × (1 − margin)`
+  at the least weighted lost MW; if impossible, minimize the excess. Rules 5/6 are
+  modelled as the brief states, **a 15/hour charge, not a ban** (`soft_caps`), so a
+  feeder can stay off longer when that is cheaper than an overload that trips the
+  whole station. Stations with more than 12 switchable feeders use a bounded greedy search.
+- Validation (`python -m task_c_mvp.validate_softcaps`): forecaster trained before
+  June, real June demand, supply = 80/90/100/110% of prior-week typical load (×0.85
+  from 17:00; 80% added because real test supply covers a median 94% and p10 74% of
+  demand). Hard vs soft caps × margins 0–15%, chosen on June 1–15, reported on June 17–29.
+- **Chosen: soft caps, safety margin 7.5%.** Holdout cost **83,800** vs **194,320**
+  for the earlier default (hard caps, 0%) and **547,016** for shedding nothing
+  (−57% and −85%); overloaded station-hours 191 vs 798 vs 2,109.
 
 ## System
-- Both packaged models total 3,659,361 bytes.
-- Full CLI run on all 15 supplied windows took 12.3 s wall time on Shafique's Windows machine, including Python startup.
+- Both packaged models total **3.35 MB** (3,348,301 bytes).
+- Full run (`python run.py --input data/test --out submission/`, all 15 windows, A+B+C)
+  **8.9 s** wall time including Python startup, on a Windows laptop.
+- MVP: React frontend + local FastAPI backend (`backend/`) that loads the same models
+  once, shows forecast / trip risk / shedding plan per station and day, and downloads
+  `submission_a/b/c.csv` (verified identical to `run.py` by `backend/verify.py`).

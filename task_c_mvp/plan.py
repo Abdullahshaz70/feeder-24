@@ -4,7 +4,12 @@ from itertools import product
 import numpy as np
 import pandas as pd
 
-DEFAULT_MARGIN = 0.0  # Selected by chronological replay in validate.py.
+# Selected by chronological replay (pre-June forecaster, real June demand):
+# hard caps x margins 0-15% vs soft caps x margins 0-15%, chosen on June 1-15,
+# reported on June 17-29. Soft caps + 7.5% cost 83,800 vs 194,320 for the earlier
+# default (hard caps, 0%) and 547,016 for shedding nothing.
+DEFAULT_MARGIN = 0.075
+DEFAULT_SOFT_CAPS = True  # rules 5/6 are charges of 15/hour in the brief, not bans
 DAY = ["window_id", "date", "grid_station"]
 HOUR = DAY + ["hour"]
 
@@ -32,8 +37,15 @@ def station_inputs(demand, supply, weights, critical):
     return demand, supply, weights, critical.astype(bool)
 
 
-def plan_station(demand, supply, weights, critical, margin):
-    """Choose the least-cost eligible subset per hour, with deterministic rotation."""
+def plan_station(demand, supply, weights, critical, margin, soft_caps=False):
+    """Choose the least-cost eligible subset per hour, with deterministic rotation.
+
+    soft_caps=False: the 2-consecutive / 6-daily limits are hard bans (original).
+    soft_caps=True:  they are what the brief says, a charge of 15 per extra hour
+                     (rules 5 and 6). A feeder may then exceed a limit when that
+                     is cheaper than the alternative, typically an overload that
+                     switches off the whole station.
+    """
     if not 0 <= margin < 1:
         raise ValueError("Safety margin must be in [0, 1)")
     demand, supply, weights, critical = station_inputs(demand, supply, weights, critical)
@@ -50,10 +62,14 @@ def plan_station(demand, supply, weights, critical, margin):
     for hour in range(hours):
         returning_load = demand[hour] * pickup_multiplier(streak)
         blocked = (streak >= 2) | (daily >= 6)
+        # Rule 5/6 charge for shedding this feeder this hour (used when soft_caps).
+        penalty = 15.0 * (streak >= 2) + 15.0 * (daily >= 6) if soft_caps else np.zeros(count)
+        if soft_caps:
+            blocked = np.zeros(count, dtype=bool)
         if subsets is None:
             # Consider prefixes in weighted-cost-per-MW order for a large station.
             eligible = np.flatnonzero(~(blocked | critical) & (returning_load > 0))
-            ratio = (weights[eligible] * demand[hour, eligible]) / returning_load[eligible]
+            ratio = (weights[eligible] * demand[hour, eligible] + penalty[eligible]) / returning_load[eligible]
             ordered = eligible[np.lexsort((eligible, daily[eligible], ratio))]
             choices = np.zeros((len(ordered) + 1, count), dtype=bool)
             for i, feeder in enumerate(ordered, 1):
@@ -69,7 +85,7 @@ def plan_station(demand, supply, weights, critical, margin):
         target = supply[hour] * (1 - margin)
         # If the buffer is unattainable, maximize the remaining headroom.
         excess = excess_mw(draw, target)
-        lost = choices @ (demand[hour] * weights)
+        lost = choices @ (demand[hour] * weights + penalty)
         # Preserve scarce daily allowances and avoid unnecessary switching on ties.
         index = np.lexsort((choices.sum(axis=1), choices @ daily, lost, excess))[0]
         plan[hour] = choices[index]
@@ -78,7 +94,8 @@ def plan_station(demand, supply, weights, critical, margin):
     return plan
 
 
-def make_plan(sub_b, station_supply, feeders, *, task_b_rows=None, safety_margin=DEFAULT_MARGIN):
+def make_plan(sub_b, station_supply, feeders, *, task_b_rows=None, safety_margin=DEFAULT_MARGIN,
+              soft_caps=DEFAULT_SOFT_CAPS):
     """Accept keyed forecasts, or pass task_b_rows alongside a two-column submission."""
     keys = ["row_id", "window_id", "date", "hour", "feeder_id"]
     if task_b_rows is not None:
@@ -114,7 +131,7 @@ def make_plan(sub_b, station_supply, feeders, *, task_b_rows=None, safety_margin
         demand = group.demand_mw.to_numpy().reshape(24, count)
         supply = group.available_mw.to_numpy().reshape(24, count)[:, 0]
         decisions = plan_station(demand, supply, first.priority_weight.to_numpy(),
-                                 first.critical.to_numpy(dtype=bool), safety_margin)
+                                 first.critical.to_numpy(dtype=bool), safety_margin, soft_caps)
         outputs.append(pd.Series(decisions.ravel().astype(int), index=group.row_id))
     decisions = pd.concat(outputs)
     return sub_b[["row_id"]].assign(shed=sub_b.row_id.map(decisions))

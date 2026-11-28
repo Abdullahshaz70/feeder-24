@@ -37,6 +37,20 @@ export async function request<T>(
   }
   return res.json();
 }
+export async function download(base: string, name: string) {
+  if (!base) throw Error("Set the HTTPS tunnel address in Connection.");
+  const res = await fetch(baseUrl(base) + "/submissions/" + name, {
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!res.ok) throw Error("Backend returned HTTP " + res.status);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await res.blob());
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
 export async function probe(base: string) {
   const result = await request<{
     service: string;
