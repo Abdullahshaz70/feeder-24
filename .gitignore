@@ -29,3 +29,7 @@ submission_*.csv
 /submission/
 .vercel
 .env*
+
+# Team deliverables (other PDFs, e.g. the organizer brief, stay untracked)
+!FEEDER-24_Presentation.pdf
+!FEEDER-24_Revision_Guide.pdf

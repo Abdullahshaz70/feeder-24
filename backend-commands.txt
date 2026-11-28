@@ -1,0 +1,23 @@
+WINDOW 1 - Start the backend in PowerShell
+
+cd D:\ML_Comsats_Hackathon\backend
+$env:FEEDER_ORIGINS = "https://feeder-24-red.vercel.app,http://localhost:5173,http://127.0.0.1:5173"
+.\start_backend.bat
+
+Wait for "Application startup complete". If port 8000 is already in use, check the running service in Window 2.
+
+WINDOW 2 - Check the backend in PowerShell
+
+Invoke-RestMethod http://127.0.0.1:8000/health
+
+When FEEDER-24 reports ready, start Cloudflare in Window 2:
+
+& "$env:TEMP\cloudflared-windows-amd64.exe" tunnel --edge-ip-version 4 --protocol quic --url http://127.0.0.1:8000
+
+CONNECT THE DASHBOARD
+
+Copy the new https://....trycloudflare.com URL printed in Window 2.
+Open https://feeder-24-red.vercel.app and paste the URL into Backend settings.
+Click Verify and save. Keep both windows open and the laptop awake.
+
+To use the new URL by default for all visitors, set VITE_API_BASE_URL in the Vercel production environment to the new URL and redeploy the frontend.

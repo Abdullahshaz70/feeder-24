@@ -1020,3 +1020,30 @@ dialog form,
 .hour-table th:first-child { text-align:left; }
 .hour-table button { color:var(--mint); text-decoration:underline; }
 .hour-table .selected-hour { background:#2d3738; }
+
+/* Station console surfaces */
+.workspace {
+  background: radial-gradient(ellipse at 85% 0%, #163337 0, transparent 35rem), #101519;
+}
+.title-row {
+  padding: clamp(16px, 2vw, 28px);
+  border: 1px solid #355052;
+  border-radius: 14px;
+  background-color: #142529;
+  background-image: linear-gradient(105deg, #142529 30%, transparent),
+    linear-gradient(#76c9ad12 1px, transparent 1px),
+    linear-gradient(90deg, #76c9ad12 1px, transparent 1px);
+  background-size: auto, 22px 22px, 22px 22px;
+}
+.title-row h1 { color: #f3fcfa; }
+.kpi {
+  border-top: 2px solid var(--mint);
+  background: linear-gradient(155deg, #223338, #171e23 75%);
+}
+.kpi strong { font-variant-numeric: tabular-nums; }
+.panel-head { background: linear-gradient(100deg, #223037, #1a2025); }
+.downloads .btn { color: #b9f0e2; }
+@media (max-width: 640px) {
+  .title-row { align-items: stretch; flex-direction: column; }
+  .filters { flex-wrap: wrap; }
+}
