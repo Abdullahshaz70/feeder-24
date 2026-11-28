@@ -115,7 +115,9 @@ if (-not $reuse) {
     if ($DryRun) {
         Write-Host "Would run start_backend.bat in $Backend"
     } else {
-        Start-Process -FilePath 'cmd.exe' -ArgumentList '/k', 'title FEEDER-24 backend && start_backend.bat' -WorkingDirectory $Backend
+        # Full path: on this machine cmd did not find the script by bare name even with -WorkingDirectory set.
+        $script = Join-Path $Backend 'start_backend.bat'
+        Start-Process -FilePath 'cmd.exe' -ArgumentList '/k', "title FEEDER-24 backend && `"$script`"" -WorkingDirectory $Backend
     }
 }
 
