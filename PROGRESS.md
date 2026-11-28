@@ -30,8 +30,9 @@ Status legend: ✅ done · 🔄 in progress · ⬜ not started.
 
 ---
 
-## PHASE 3 — Task A Trip Risk  (Hamza Zeeshan)  🔄 NEXT
-- [ ] ⬜ Pull `main`, confirm `build_features(data)` runs on his machine.
+## PHASE 3 — Task A Trip Risk  (Hamza Zeeshan)  🔄 In progress
+- [x] ✅ Hamza verified the environment, all 17 local CSVs, and the shared feature builder. All 2,400 test blocks have six hourly rows.
+- Validation in progress on `lane/hamza-task-a`. Each forecast uses a seven-day history ending at midnight. Training complaint counts change within a day, while the test snapshot repeats across all four blocks.
 - [ ] ⬜ Build block-level training frame from `task_a_labels.csv` + aggregated features + trip history.
 - [ ] ⬜ Train LightGBM classifier → `task_a/models/trip.pkl`.
 - [ ] ⬜ Pick F1 cut-off on time-based CV **before any scoreboard** (write it in MODEL_CARD).
@@ -59,5 +60,5 @@ Status legend: ✅ done · 🔄 in progress · ⬜ not started.
 
 ### What to do RIGHT NOW
 1. **Shahzad:** core + Task B done. Build `run.py` + stubs so the team can run end-to-end today, then help integrate.
-2. **Hamza:** start Phase 3 (Task A).
+2. **Hamza:** build and validate the midnight trip-risk forecast on `lane/hamza-task-a`.
 3. **Shafique:** start Phase 4 (Task C + MVP).
