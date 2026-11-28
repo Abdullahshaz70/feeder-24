@@ -88,3 +88,5 @@ All choices made on our own validation, never on the leaderboard.
 - [x] **Task B:** two-model Huber ensemble (MW + MW÷7-day-mean), trip-outage hours dropped from the target. Day-ahead backtest **0.491 → 0.474 MW**; 45-day holdout R² 0.937.
 - [x] **Task C:** margin re-selected with the new forecaster → still soft caps + 7.5%; June holdout cost **81,105**.
 - [x] **Task A:** tested temperature/load-trend features, bigger models, and target-day shedding. None beat Hamza's model on forward CV → unchanged.
+- [x] **Task C look-ahead (~15:35):** whole-day beam search replaces hour-by-hour greedy as default. June holdout cost **81,105 → 78,251**; also better on selection days. `python -m task_c_mvp.validate_beam`.
+- [x] **Overfitting checks:** Task B better in all 4 separate periods (−4% to −7%, best in summer/autumn like the test). Task A stable AUC 0.74–0.79 across all periods. No choice was made from the leaderboard.

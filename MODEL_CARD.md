@@ -45,25 +45,34 @@ The final fit used 75,480 blocks. The saved model is 61,699 bytes. Median Task A
 - Model size 2.3 MB; train time ~50 s.
 
 ## Task C — Shedding plan (Shafique)
-- Hourly, evaluate all feeder subsets at each station (critical feeders never shed).
-  Keep forecast draw, including restoration pick-up, under `available_mw × (1 − margin)`
-  at the least weighted lost MW; if impossible, minimize the excess. Rules 5/6 are
-  modelled as the brief states, **a 15/hour charge, not a ban** (`soft_caps`), so a
-  feeder can stay off longer when that is cheaper than an overload that trips the
-  whole station. Stations with more than 12 switchable feeders use a bounded greedy search.
+- **Whole-day beam search** per station (`plan_beam`, width 16) over all feeder subsets
+  (critical feeders never shed). Each hour is costed like the replay: shed load ×
+  priority weight, +15 per rule-5/6 breach (**charges, not bans**), and a predicted
+  overload (forecast draw incl. restoration pick-up > `available_mw × (1 − margin)`)
+  costs the whole station plus a share for its size, so excess is still cut when the
+  margin is unreachable. The 16 cheapest partial day-plans survive each hour, so a
+  shed now is judged by its later pick-up surge and used-up allowances. The original
+  hour-by-hour planner (`planner="greedy"`, also the only hard-cap mode) is kept.
 - Validation (`python -m task_c_mvp.validate_softcaps`): forecaster trained before
   June, real June demand, supply = 80/90/100/110% of prior-week typical load (×0.85
   from 17:00; 80% added because real test supply covers a median 94% and p10 74% of
   demand). Hard vs soft caps × margins 0–15%, chosen on June 1–15, reported on June 17–29.
-- **Chosen: soft caps, safety margin 7.5%** (same choice with the old and new Task B
-  forecaster). With the shipped forecaster: holdout cost **81,105** vs **180,565** for
-  the earlier default (hard caps, 0%) and **547,016** for shedding nothing (−55% and
-  −85%); overloaded station-hours 154 vs 723 vs 2,109.
+  Beam vs greedy: `python -m task_c_mvp.validate_beam` (same protocol).
+- **Chosen: beam search, soft caps, safety margin 7.5%** (7.5% chosen with both the old
+  and new Task B forecaster; 5–10% all within 5%, so not a knife-edge). With the
+  shipped forecaster, June 17–29 holdout cost: **78,251** (beam) vs 81,105 (greedy,
+  soft) vs 180,565 (greedy, hard caps, 0%) vs **547,016** shedding nothing (−86%).
+  Beam also wins on the selection days (110,657 vs 115,257).
 
 ## System
 - Both packaged models total **2.38 MB** (2,379,682 bytes).
 - Full run (`python run.py --input data/test --out submission/`, all 15 windows, A+B+C)
-  **9.1 s** wall time including Python startup, on a Windows laptop.
+  **13.6 s** wall time including Python startup, on a Windows laptop.
+- Overfitting checks: Task B new vs submitted model on 4 separate periods, each
+  trained only on earlier data: −6.0% (Jul–Aug 2025), −6.8% (Sep–Oct 2025), −4.2%
+  (Dec–Jan), −4.3% (May–Jun 2026) RMSE. Task A AUC 0.74–0.79 on all 5 forward
+  periods; locked cut-off within ~0.01 F1 of each period's best in 4 of 5. Nothing was
+  tuned on the leaderboard.
 - MVP: React frontend + local FastAPI backend (`backend/`) that loads the same models
   once, shows forecast / trip risk / shedding plan per station and day, and downloads
   `submission_a/b/c.csv` (verified identical to `run.py` by `backend/verify.py`).

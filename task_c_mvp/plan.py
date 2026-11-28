@@ -4,12 +4,15 @@ from itertools import product
 import numpy as np
 import pandas as pd
 
-# Selected by chronological replay (pre-June forecaster, real June demand):
-# hard caps x margins 0-15% vs soft caps x margins 0-15%, chosen on June 1-15,
-# reported on June 17-29. Soft caps + 7.5% cost 83,800 vs 194,320 for the earlier
-# default (hard caps, 0%) and 547,016 for shedding nothing.
+# Selected by chronological replay (pre-June forecaster, real June demand), choosing
+# on June 1-15 and reporting June 17-29 (task_c_mvp/validate_softcaps.py and
+# task_c_mvp/validate_beam.py):
+#   hard caps, 0%        180,565      shed nothing     547,016
+#   greedy soft, 7.5%     81,105      beam soft, 7.5%   78,251  <- shipped
 DEFAULT_MARGIN = 0.075
 DEFAULT_SOFT_CAPS = True  # rules 5/6 are charges of 15/hour in the brief, not bans
+DEFAULT_PLANNER = "beam"  # whole-day look-ahead; "greedy" = hour-by-hour (original)
+BEAM_WIDTH = 16
 DAY = ["window_id", "date", "grid_station"]
 HOUR = DAY + ["hour"]
 
@@ -35,6 +38,56 @@ def station_inputs(demand, supply, weights, critical):
             or any(not np.isfinite(a).all() or (a < 0).any() for a in (demand, supply, weights))):
         raise ValueError("Invalid station demand, capacity, priority or critical flag")
     return demand, supply, weights, critical.astype(bool)
+
+
+def plan_beam(demand, supply, weights, critical, margin, width=BEAM_WIDTH, excess_weight=1.0):
+    """Whole-day beam search over feeder subsets (soft caps by construction).
+
+    Hour cost mirrors the replay: shedding costs demand*weight, plus 15 for each
+    rule-5/6 breach; a predicted overload (draw incl. pick-up > supply*(1-margin))
+    costs the whole station and runs every feeder's outage clock. The `width`
+    cheapest partial day-plans are kept after every hour, so a choice now is judged
+    by what it does to later hours (pick-up surges, used-up allowances).
+    Stations with more than 12 switchable feeders fall back to the greedy planner.
+    """
+    demand, supply, weights, critical = station_inputs(demand, supply, weights, critical)
+    if not 0 <= margin < 1:
+        raise ValueError("Safety margin must be in [0, 1)")
+    H, n = demand.shape
+    sw = np.flatnonzero(~critical)
+    if len(sw) > 12:
+        return plan_station(demand, supply, weights, critical, margin, soft_caps=True)
+    subs = np.zeros((2 ** len(sw), n), dtype=bool)
+    subs[:, sw] = list(product([False, True], repeat=len(sw)))
+    # beam item: (cost, shed_streak, outage_streak, outage_total, plan)
+    beam = [(0.0, np.zeros(n, int), np.zeros(n, int), np.zeros(n, int), np.zeros((H, n), bool))]
+    for h in range(H):
+        target = supply[h] * (1 - margin)
+        full = float(demand[h] @ weights)
+        cand = {}
+        for cost, sstreak, ostreak, ototal, plan in beam:
+            load = demand[h] * pickup_multiplier(sstreak)
+            draw = (~subs) @ load
+            over = draw > target + 1e-9
+            off = np.where(over[:, None], True, subs)               # overload -> everyone off
+            new_total = ototal + off
+            new_ostreak = np.where(off, ostreak + 1, 0)
+            pen = 15 * ((off & (new_total > 6)).sum(1) + (new_ostreak > 2).sum(1))
+            # A predicted overload costs the whole station, plus a share for how far
+            # above target it is, so the planner still cuts as much excess as it can
+            # when the margin target is unreachable (the real supply may still hold).
+            excess = np.maximum(draw - target, 0.0) / max(supply[h], 1e-6)
+            lost = np.where(over, full * (1 + excess_weight * excess), subs @ (demand[h] * weights))
+            total = cost + lost + pen
+            for i in np.argsort(total, kind="stable")[:width]:
+                key = (subs[i].tobytes(), sstreak.tobytes(), ostreak.tobytes(), ototal.tobytes())
+                if key in cand and cand[key][0] <= total[i]:
+                    continue
+                p = plan.copy()
+                p[h] = subs[i]
+                cand[key] = (float(total[i]), np.where(subs[i], sstreak + 1, 0), new_ostreak[i], new_total[i], p)
+        beam = sorted(cand.values(), key=lambda t: t[0])[:width]
+    return beam[0][4]
 
 
 def plan_station(demand, supply, weights, critical, margin, soft_caps=False):
@@ -95,7 +148,7 @@ def plan_station(demand, supply, weights, critical, margin, soft_caps=False):
 
 
 def make_plan(sub_b, station_supply, feeders, *, task_b_rows=None, safety_margin=DEFAULT_MARGIN,
-              soft_caps=DEFAULT_SOFT_CAPS):
+              soft_caps=DEFAULT_SOFT_CAPS, planner=DEFAULT_PLANNER):
     """Accept keyed forecasts, or pass task_b_rows alongside a two-column submission."""
     keys = ["row_id", "window_id", "date", "hour", "feeder_id"]
     if task_b_rows is not None:
@@ -130,8 +183,11 @@ def make_plan(sub_b, station_supply, feeders, *, task_b_rows=None, safety_margin
             raise ValueError(f"Incomplete 24-hour feeder grid for {station}")
         demand = group.demand_mw.to_numpy().reshape(24, count)
         supply = group.available_mw.to_numpy().reshape(24, count)[:, 0]
-        decisions = plan_station(demand, supply, first.priority_weight.to_numpy(),
-                                 first.critical.to_numpy(dtype=bool), safety_margin, soft_caps)
+        weights, critical = first.priority_weight.to_numpy(), first.critical.to_numpy(dtype=bool)
+        if planner == "beam" and soft_caps:
+            decisions = plan_beam(demand, supply, weights, critical, safety_margin)
+        else:  # greedy hour-by-hour; the only mode that supports hard caps
+            decisions = plan_station(demand, supply, weights, critical, safety_margin, soft_caps)
         outputs.append(pd.Series(decisions.ravel().astype(int), index=group.row_id))
     decisions = pd.concat(outputs)
     return sub_b[["row_id"]].assign(shed=sub_b.row_id.map(decisions))
