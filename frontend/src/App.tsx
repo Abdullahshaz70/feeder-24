@@ -435,9 +435,17 @@ function Connection({
   );
 }
 export default function App() {
-  const [base, setBase] = useState(
-      () => localStorage.getItem("feeder24.url") ?? defaultBase,
-    ),
+  const [base, setBase] = useState(() => {
+      // Shareable link: ?backend=https://<address> connects and remembers it.
+      const shared = new URLSearchParams(location.search).get("backend");
+      if (shared && /^https:\/\/[^\s/?#]+$/i.test(shared.replace(/\/+$/, ""))) {
+        const url = shared.replace(/\/+$/, "");
+        localStorage.setItem("feeder24.url", url);
+        history.replaceState(null, "", location.pathname + location.hash);
+        return url;
+      }
+      return localStorage.getItem("feeder24.url") ?? defaultBase;
+    }),
     [demo, setDemo] = useState(false),
     [online, setOnline] = useState(navigator.onLine),
     [settings, setSettings] = useState(false),
