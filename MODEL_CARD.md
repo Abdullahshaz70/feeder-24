@@ -17,12 +17,12 @@
   hour after each shed block (pick-up spike `demand×(1+0.12k)`), are nulled so the
   model learns clean baseline demand (the Task C replay re-adds pick-up itself).
 
-## Task A — Trip risk (Hamza)
-A seven-leaf LightGBM uses feeder metadata, block weather, calendar, and up to seven preceding days of load, voltage and trip starts. Training uses observed weather as a proxy for forecasts. A previous-evening complaint count gave no measurable validation gain and was omitted.
+## Task A — Trip risk (Hamza; forecast-load feature by Shahzad)
+A seven-leaf LightGBM uses feeder metadata, block weather, calendar, up to seven preceding days of load, voltage and trip starts, and the **day-ahead Task B forecast for the target block** as a share of feeder capacity (block mean, block peak, and peak minus the same block's 7-day history). In training the forecast is out-of-fold (each month predicted by the Task B recipe fitted on the other months), so it is as noisy as the real test-time forecast; at test time the shipped Task B model supplies it. Training uses observed weather as a proxy for forecasts. Complaints: training rows come from the archive and include complaints caused by the block's own trip (same-row AUC 0.88, a leak), while test rows are a midnight snapshot; the leak-free equivalent (previous evening's archive value, AUC 0.59–0.65 alone) gave no measurable validation gain and was omitted.
 
-Four expanding chronological folds (July 2025–May 2026, 52,740 blocks) gave ROC-AUC **0.7580** and F1 **0.2580**. The F1 cut-off of **0.13096688593018696** was locked before scoring June. On that holdout, ROC-AUC was **0.7864** and F1 **0.3624**. The feeder/block historical-rate baseline scored **0.7324** and **0.3067** respectively.
+Four expanding chronological folds (July 2025–May 2026, 52,740 blocks) gave ROC-AUC **0.7613** and F1 **0.2640** (without the forecast feature: 0.7580 / 0.2580; equal or better in every fold). The F1 cut-off of **0.12365707** was locked from these folds before scoring June. On that holdout, ROC-AUC was **0.8010** and F1 **0.3756** (without the forecast feature: 0.7864 / 0.3624). The feeder/block historical-rate baseline scored **0.7324** and **0.3067** respectively.
 
-The final fit used 75,480 blocks. The saved model is 61,699 bytes. Median Task A inference was 0.26 s per window after shared hourly feature construction.
+The final fit used 75,480 blocks. The saved model is 65,257 bytes. Reproduce: `python -m task_a.train`.
 
 ## Task B — Demand forecast (Shahzad)
 - Model: average of two LightGBM regressors (Huber loss, 500 trees each): one predicts
@@ -70,9 +70,9 @@ The final fit used 75,480 blocks. The saved model is 61,699 bytes. Median Task A
   noise, so the margin was not re-tuned.
 
 ## System
-- Both packaged models total **3.25 MB** (3,250,506 bytes); the optional C calibration adds 49,632 bytes.
+- Both packaged models total **3.25 MB** (3,254,064 bytes); the optional C calibration adds 49,632 bytes.
 - Full run (`python run.py --input data/test --out submission/`, all 15 windows, A+B+C)
-  **14.3 s** wall time including Python startup, on a Windows laptop.
+  **16.3 s** wall time including Python startup, on a Windows laptop.
 - Overfitting checks: Task B new vs submitted model on 4 separate periods, each
   trained only on earlier data: −6.0% (Jul–Aug 2025), −6.8% (Sep–Oct 2025), −4.2%
   (Dec–Jan), −4.3% (May–Jun 2026) RMSE. Feeder identity on top of that, same protocol

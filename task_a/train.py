@@ -15,7 +15,8 @@ if __package__ in (None, ""):
 
 from core.features import build_features
 from core.load import load_folder
-from task_a.features import build_blocks, training_rows
+from core.demand import fit_models, predict_bundle, training_frame
+from task_a.features import add_forecast, build_blocks, training_rows
 from task_a.model import MODEL_PATH
 
 
@@ -50,12 +51,29 @@ def best_threshold(y, prob):
     return float(thresholds[np.argmax(f1[:-1])])
 
 
+def out_of_fold_demand(data, feats, groups=4):
+    """Day-ahead Task B forecasts for every training hour, each month predicted by the
+    shipped Task B recipe fitted on the other months. In-sample forecasts would be far
+    more accurate than the real test-time forecast and would overstate the feature."""
+    month = feats["ts_local"].dt.to_period("M")
+    months = sorted(month.unique())
+    predicted = pd.Series(np.nan, index=feats.index)
+    for part in np.array_split(np.arange(len(months)), groups):
+        held = month.isin([months[i] for i in part])
+        bundle = fit_models(training_frame(feats[~held], data["trips"]))
+        predicted[held] = predict_bundle(bundle, feats[held])
+        print(f"Out-of-fold demand forecasts for {months[part[0]]}..{months[part[-1]]}", flush=True)
+    return predicted
+
+
 def train(folder, destination):
     data = load_folder(str(folder))
     rows = training_rows(pd.read_csv(folder / "task_a_labels.csv"))
     # No complete seven-day history exists at the beginning of the archive.
     rows = rows.loc[rows["date"] >= rows["date"].min() + pd.Timedelta(days=7)].reset_index(drop=True)
-    inputs = build_blocks(data, build_features(data), rows)
+    feats = build_features(data)
+    inputs = build_blocks(data, feats, rows)
+    inputs = add_forecast(inputs, rows, feats, data["feeders"], out_of_fold_demand(data, feats))
     labels, dates = rows["trip"], rows["date"]
     all_features = list(inputs.columns)
     candidates = {

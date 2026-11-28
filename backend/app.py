@@ -89,7 +89,7 @@ def models():
     demand["Day-ahead RMSE (MW)"] = 0.4681  # python -m core.backtest_demand, recorded in MODEL_CARD.md
     return {"source": "Saved model bundle + MODEL_CARD.md · recorded validation", "metrics": {
         "demand": demand,
-        "trip": {"ROC-AUC": 0.7864, "F1": 0.3624}},
+        "trip": {"ROC-AUC": 0.801, "F1": 0.3756}},
         "cohorts": {"demand": "Last 45 days held out; day-ahead backtest on 19 held-out days",
                     "trip": "June chronological holdout"},
         "threshold": p.threshold, "importance": p.importance, "errors": p.errors}

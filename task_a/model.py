@@ -6,7 +6,7 @@ import joblib
 import lightgbm as lgb
 import pandas as pd
 
-from task_a.features import build_blocks
+from task_a.features import FORECAST, add_forecast, build_blocks, target_hours
 
 
 MODEL_PATH = Path(__file__).parent / "models" / "trip.pkl"
@@ -16,6 +16,13 @@ def predict_trip(data, feats):
     rows = data["task_a_rows"]
     bundle = joblib.load(MODEL_PATH)
     inputs = build_blocks(data, feats, rows)
+    if any(name in bundle["features"] for name in FORECAST):
+        # The shipped Task B model supplies the target-day load forecast. Loaded through
+        # core.demand so a caller that substitutes this module's joblib is unaffected.
+        from core import demand
+        hours = target_hours(feats, rows)
+        inputs = add_forecast(inputs, rows, hours, data["feeders"],
+                              demand.predict_bundle(demand._load_model(), hours))
     model = lgb.Booster(model_str=bundle["model"])
     probability = model.predict(inputs[bundle["features"]], num_threads=2)
     return pd.DataFrame({

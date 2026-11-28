@@ -1,5 +1,23 @@
 # FEEDER-24 — Run comparison: previous submission vs current run
 
+## Third submission candidate — Task A forecast-load feature (28 Nov ~17:10)
+
+Public board after submission 2: A 11.28 · B 13.23 · C 22.74 = 47.25 (rank 13). Task A was
+the clear gap (teams above us: 11.8–13.0), so this round changes Task A only.
+**B and C files are byte-identical to submission 2.**
+
+| Task A (Hamza's protocol, nothing from the leaderboard) | Submission 2 | Candidate |
+|---|---|---|
+| Forward CV ROC-AUC / F1 (Jul 2025–May 2026) | 0.7580 / 0.2580 | **0.7613 / 0.2640** |
+| CV AUC per fold | .751 / .739 / .743 / .778 | **.759 / .742 / .743 / .781** |
+| June holdout ROC-AUC / F1 (cut-off locked from CV) | 0.7864 / 0.3624 | **0.8010 / 0.3756** |
+| Test flags | 323 (13.5%) | 344 (14.3%) |
+
+New input: the Task B day-ahead forecast for the target block ÷ feeder capacity (out-of-fold
+in training). Also tested and **not** shipped: 3-seed Task B averaging (−0.0% / −0.5% / −0.3%
+RMSE, not worth 3× model size); cause-specific trip history (overload trips occur at the same
+load as other causes, so causes carry no extra signal).
+
 ## Latest candidate — Hamza's independent verification against `07d5b36`
 
 Task B adds two categorical inputs to Shahzad's Huber ensemble: feeder identity and feeder × hour. Both use information available before the forecast. Task A retains its locked classifier and threshold. Task C ships the existing beam planner with the new demand predictions.

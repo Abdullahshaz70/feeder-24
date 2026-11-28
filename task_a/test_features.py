@@ -3,7 +3,7 @@ import unittest
 
 import pandas as pd
 
-from task_a.features import _meter_history, _trip_history, training_rows
+from task_a.features import _meter_history, _trip_history, add_forecast, target_hours, training_rows
 
 
 class ForecastCutoffTests(unittest.TestCase):
@@ -46,6 +46,21 @@ class ForecastCutoffTests(unittest.TestCase):
         snapshot = training_rows(labels).complaints_24h
         self.assertEqual(snapshot.iloc[1:3].tolist(), [4, 4])
         self.assertTrue(snapshot.iloc[[0, 3]].isna().all())
+
+    def test_forecast_uses_own_window_target_block_only(self):
+        hours = pd.to_datetime(["2026-06-09 19:00", "2026-06-10 18:00", "2026-06-10 23:00",
+                                "2026-06-10 19:00"])
+        feats = pd.DataFrame({"window_id": [8, 8, 8, 3], "feeder_id": ["F01"] * 4, "ts_local": hours})
+        target = target_hours(feats, self.rows)
+        self.assertEqual(len(target), 3)  # the history day is dropped
+        frame = pd.DataFrame({"util_peak_same_block_7d": [0.5, 0.1]})
+        predicted = pd.Series([2.0, 6.0, 9.0], index=target.index)
+        out = add_forecast(frame, self.rows, target, pd.DataFrame({"feeder_id": ["F01"], "capacity_mw": [10]}),
+                           predicted)
+        self.assertAlmostEqual(out.fc_util_mean[0], 0.4)
+        self.assertAlmostEqual(out.fc_util_peak[0], 0.6)
+        self.assertAlmostEqual(out.fc_util_peak[1], 0.9)
+        self.assertAlmostEqual(out.fc_vs_hist[1], 0.8)
 
 
 if __name__ == "__main__":

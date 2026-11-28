@@ -102,6 +102,45 @@ def _trip_history(rows, trips):
     return out
 
 
+FORECAST = ["fc_util_mean", "fc_util_peak", "fc_vs_hist"]
+
+
+def target_hours(feats, rows):
+    """Feature rows for the dates being forecast, per window (drops history days)."""
+    keys = rows[["window_id", "date"]].drop_duplicates().copy()
+    keys["date"] = pd.to_datetime(keys["date"])
+    day = feats[["window_id"]].assign(date=feats["ts_local"].dt.normalize())
+    return feats.loc[day.merge(keys, on=["window_id", "date"], how="left", indicator=True)
+                     ["_merge"].eq("both").to_numpy()]
+
+
+def add_forecast(frame, rows, feats, feeders, predicted):
+    """Day-ahead Task B forecast for the target block, as a share of feeder capacity.
+
+    `predicted` is aligned with `feats` (hourly demand forecasts made with history up to
+    the previous midnight). Training passes out-of-fold forecasts so the feature is as
+    noisy in training as it is at test time.
+    """
+    capacity = feeders.set_index("feeder_id")["capacity_mw"]
+    feeder = feats["feeder_id"].astype(str)
+    hourly = pd.DataFrame({
+        "window_id": feats["window_id"].to_numpy(), "feeder_id": feeder.to_numpy(),
+        "date": feats["ts_local"].dt.normalize().to_numpy(),
+        "block": (feats["ts_local"].dt.hour // 6).to_numpy(),
+        "util": np.asarray(predicted, dtype=float) / feeder.map(capacity).to_numpy(),
+    })
+    blocks = hourly.groupby(BLOCK_KEY)["util"].agg(fc_util_mean="mean", fc_util_peak="max")
+    keys = rows[BLOCK_KEY].copy()
+    keys["feeder_id"] = keys["feeder_id"].astype(str)
+    keys["date"] = pd.to_datetime(keys["date"])
+    joined = blocks.reindex(pd.MultiIndex.from_frame(keys))
+    frame = frame.copy()
+    frame["fc_util_mean"] = joined["fc_util_mean"].to_numpy()
+    frame["fc_util_peak"] = joined["fc_util_peak"].to_numpy()
+    frame["fc_vs_hist"] = frame["fc_util_peak"] - frame["util_peak_same_block_7d"]
+    return frame
+
+
 def build_blocks(data, feats, rows):
     """Return model inputs in the exact order of the supplied Task A rows."""
     rows = rows.reset_index(drop=True).copy()
