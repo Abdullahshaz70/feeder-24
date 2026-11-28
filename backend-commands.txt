@@ -1,23 +1,46 @@
-WINDOW 1 - Start the backend in PowerShell
+FEEDER-24 DEMO - START THE BACKEND
+==================================
 
-cd D:\ML_Comsats_Hackathon\backend
-$env:FEEDER_ORIGINS = "https://feeder-24-red.vercel.app,http://localhost:5173,http://127.0.0.1:5173"
-.\start_backend.bat
+ONE COMMAND (recommended)
+  Double-click start_demo.bat in the project folder, or in PowerShell:
 
-Wait for "Application startup complete". If port 8000 is already in use, check the running service in Window 2.
+    cd D:\ML_Comsats_Hackathon
+    .\start_demo.bat
 
-WINDOW 2 - Check the backend in PowerShell
+  It restarts the backend with the newest models, waits until it is ready, opens a
+  Cloudflare tunnel, copies the public https://....trycloudflare.com address to the
+  clipboard and opens https://feeder-24-red.vercel.app. It also prints the operator
+  token for the scenario form.
+  Then: Backend settings (gear icon) -> paste the address -> Verify and save.
 
-Invoke-RestMethod http://127.0.0.1:8000/health
+  Options (add after start_demo.bat):
+    -KeepRunning       reuse a backend that is already running
+    -NoTunnel          local only, no public address
+    -Token <text>      choose the operator token yourself
+    -DataDir <folder>  load another test folder (same layout as data\test)
+    -DryRun            show what would happen, start nothing
 
-When FEEDER-24 reports ready, start Cloudflare in Window 2:
+  Stop: close the "FEEDER-24 backend" and "FEEDER-24 tunnel" windows.
 
-& "$env:TEMP\cloudflared-windows-amd64.exe" tunnel --edge-ip-version 4 --protocol quic --url http://127.0.0.1:8000
+
+MANUAL (two PowerShell windows)
+  WINDOW 1 - backend
+    cd D:\ML_Comsats_Hackathon\backend
+    $env:FEEDER_ORIGINS = "https://feeder-24-red.vercel.app,http://localhost:5173,http://127.0.0.1:5173"
+    $env:FEEDER_OPERATOR_TOKEN = "choose-a-long-random-token"
+    .\start_backend.bat
+
+  Wait for "Application startup complete". Check it in another window:
+    Invoke-RestMethod http://127.0.0.1:8000/health
+  Port error 10048 means a backend is already running: close its window first.
+
+  WINDOW 2 - tunnel
+    cloudflared tunnel --edge-ip-version 4 --url http://127.0.0.1:8000
+  Copy the https://....trycloudflare.com address it prints.
+
 
 CONNECT THE DASHBOARD
-
-Copy the new https://....trycloudflare.com URL printed in Window 2.
-Open https://feeder-24-red.vercel.app and paste the URL into Backend settings.
-Click Verify and save. Keep both windows open and the laptop awake.
-
-To use the new URL by default for all visitors, set VITE_API_BASE_URL in the Vercel production environment to the new URL and redeploy the frontend.
+  Open https://feeder-24-red.vercel.app, click Backend settings, paste the address,
+  then click Verify and save. Keep both windows open and the laptop awake.
+  Restarting the tunnel gives a new address: paste the new one.
+  The frontend redeploys automatically on every push to main on GitHub.

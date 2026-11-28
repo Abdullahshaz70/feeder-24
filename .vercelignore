@@ -1,0 +1,9 @@
+# Only the dashboard (frontend/) is deployed to Vercel. Never upload the competition
+# data, models, submissions or documents from the repo root with `vercel` CLI deploys.
+/*
+!/frontend
+/frontend/node_modules
+/frontend/dist
+/frontend/.cache
+/frontend/.env*
+!/frontend/.env.example
