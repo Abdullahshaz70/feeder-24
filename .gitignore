@@ -24,3 +24,6 @@ submission_*.csv
 .DS_Store
 .vscode/
 .idea/
+
+# Local submission package (CSVs + zip are uploaded to the forms, not committed)
+/submission/
