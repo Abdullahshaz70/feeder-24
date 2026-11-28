@@ -31,7 +31,7 @@
 - Model size 3.5 MB; train time ~35 s.
 
 ## Task C — Shedding plan (Shafique)
-- Hourly, evaluate all eligible feeder subsets at each station. Minimize weighted lost MW within the supply budget, include restoration pick-up, keep critical feeders on, and enforce 2 consecutive / 6 daily scheduled hours. If the budget is infeasible, minimize predicted excess first.
+- Hourly, evaluate all eligible feeder subsets at each station. Minimize weighted lost MW within the supply budget, include restoration pick-up, keep critical feeders on, and enforce 2 consecutive / 6 daily scheduled hours. When the margin is infeasible, minimize predicted excess. At zero supply with positive critical demand, preserve the scheduled-outage allowance. Stations with more than 12 switchable feeders use a bounded greedy search.
 - Safety margin **0%** had the lowest replay cost among seven margins (0–15%) on eight June selection dates. A separate forecaster trained before June supplied historical predictions. Seven later June dates, five stations and three simulated supply profiles gave **105,359.44** cost versus **343,040.96** for shedding nothing (69.3% lower). Supply was synthesized from the previous week's same-hour loads. On holdout, 75.1% of demand was observed after cleaning and the remainder used prior-week estimates. Observed weather substitutes for historical forecasts.
 
 ## System

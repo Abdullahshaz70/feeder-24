@@ -46,6 +46,7 @@ Status legend: ✅ done · 🔄 in progress · ⬜ not started.
 - [x] ✅ Replay simulator to tune `safety_margin`; beat the "shed nothing" cost.
 - [x] ✅ `run.py` entry point → writes all 3 submission CSVs from a folder.
 - Verified on all 15 windows: 2,400 / 14,400 / 14,400 rows with template IDs and columns. The 1,757 scheduled outages include zero critical commands. Maximum scheduled outages per feeder were 6 hours/day and 2 consecutive hours. A shuffled single-window folder also passed. Held-out simulated replay cost fell 69.3% versus shedding nothing.
+- Windows QA passed all 16 Task C and runner tests. Independent checks covered 500 replay cases and 120 exhaustive station-day planner comparisons. All 15 windows reproduced their predictions when shuffled and renumbered. A 300-window, 288,000-row planner run matched the expected schedule. A locked second CSV rolled back the export; retry succeeded. Re-running historical validation selected 0% margin and reproduced the 69.3% simulated holdout improvement.
 - [ ] ⬜ Streamlit MVP: pick station+day, show forecast/risk/plan, download 3 CSVs.
   - *Done when:* `python run.py --input data/test --out outputs/` makes 3 valid CSVs and the app runs.
 

@@ -13,25 +13,62 @@ def pickup_multiplier(streak):
     return 1 + 0.12 * np.minimum(streak, 3)
 
 
+def excess_mw(draw, limit):
+    """Ignore only roundoff from summing MW values at the capacity boundary."""
+    gap = draw - limit
+    return np.where(gap > 8 * np.spacing(np.maximum(draw, limit)), gap, 0.0)
+
+
+def station_inputs(demand, supply, weights, critical):
+    demand, supply, weights = (np.asarray(a, dtype=float) for a in (demand, supply, weights))
+    critical = np.asarray(critical)
+    if demand.ndim != 2 or not 1 <= demand.shape[0] <= 24 or not demand.shape[1]:
+        raise ValueError("Expected up to 24 consecutive hours and at least one feeder")
+    hours, count = demand.shape
+    if (supply.shape != (hours,) or weights.shape != (count,) or critical.shape != (count,)
+            or not np.isin(critical, [0, 1]).all()
+            or any(not np.isfinite(a).all() or (a < 0).any() for a in (demand, supply, weights))):
+        raise ValueError("Invalid station demand, capacity, priority or critical flag")
+    return demand, supply, weights, critical.astype(bool)
+
+
 def plan_station(demand, supply, weights, critical, margin):
     """Choose the least-cost eligible subset per hour, with deterministic rotation."""
     if not 0 <= margin < 1:
         raise ValueError("Safety margin must be in [0, 1)")
+    demand, supply, weights, critical = station_inputs(demand, supply, weights, critical)
     hours, count = demand.shape
     switchable = np.flatnonzero(~critical)
-    subsets = np.zeros((2 ** len(switchable), count), dtype=bool)
-    subsets[:, switchable] = list(product([False, True], repeat=len(switchable)))
+    # The supplied topology needs at most 256 subsets. Bound memory for larger stations.
+    subsets = None
+    if len(switchable) <= 12:
+        subsets = np.zeros((2 ** len(switchable), count), dtype=bool)
+        subsets[:, switchable] = list(product([False, True], repeat=len(switchable)))
     plan = np.zeros_like(demand, dtype=bool)
     streak = np.zeros(count, dtype=int)
     daily = np.zeros(count, dtype=int)
     for hour in range(hours):
         returning_load = demand[hour] * pickup_multiplier(streak)
         blocked = (streak >= 2) | (daily >= 6)
-        choices = subsets[~subsets[:, blocked].any(axis=1)]
+        if subsets is None:
+            # Consider prefixes in weighted-cost-per-MW order for a large station.
+            eligible = np.flatnonzero(~(blocked | critical) & (returning_load > 0))
+            ratio = (weights[eligible] * demand[hour, eligible]) / returning_load[eligible]
+            ordered = eligible[np.lexsort((eligible, daily[eligible], ratio))]
+            choices = np.zeros((len(ordered) + 1, count), dtype=bool)
+            for i, feeder in enumerate(ordered, 1):
+                choices[i:, feeder] = True
+        else:
+            choices = subsets[~subsets[:, blocked].any(axis=1)]
         draw = (~choices) @ returning_load
+        # With no supply and positive protected demand, switching another line
+        # off cannot serve any load. Preserve its outage allowance for later.
+        if supply[hour] == 0 and returning_load[critical].sum() > 0:
+            streak.fill(0)
+            continue
         target = supply[hour] * (1 - margin)
         # If the buffer is unattainable, maximize the remaining headroom.
-        excess = np.maximum(draw - target, 0)
+        excess = excess_mw(draw, target)
         lost = choices @ (demand[hour] * weights)
         # Preserve scarce daily allowances and avoid unnecessary switching on ties.
         index = np.lexsort((choices.sum(axis=1), choices @ daily, lost, excess))[0]
@@ -61,6 +98,10 @@ def make_plan(sub_b, station_supply, feeders, *, task_b_rows=None, safety_margin
             or not np.isfinite(numbers).all().all() or (numbers < 0).any().any()
             or not frame.critical.isin([0, 1]).all()):
         raise ValueError("Incomplete, duplicate, or invalid Task C inputs")
+    supplied = pd.MultiIndex.from_frame(station_supply[HOUR])
+    requested = pd.MultiIndex.from_frame(frame[HOUR].drop_duplicates())
+    if not supplied.difference(requested).empty:
+        raise ValueError("Station supply includes hours with no matching feeder forecasts")
     station_counts = feeders.groupby("grid_station").size()
     frame = frame.sort_values(HOUR + ["feeder_id"])
     outputs = []

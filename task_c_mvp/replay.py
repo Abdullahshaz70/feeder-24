@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from task_c_mvp.plan import pickup_multiplier
+from task_c_mvp.plan import excess_mw, pickup_multiplier, station_inputs
 
 
 @dataclass
@@ -21,19 +21,11 @@ class Replay:
 
 def replay_station(demand, supply, weights, critical, commands):
     """Rows are consecutive hours of one day, columns are feeders in matching order."""
-    demand = np.asarray(demand, dtype=float)
+    demand, supply, weights, critical = station_inputs(demand, supply, weights, critical)
     commands = np.asarray(commands)
-    weights = np.asarray(weights, dtype=float)
-    critical = np.asarray(critical)
-    supply = np.asarray(supply, dtype=float)
-    if demand.ndim != 2 or demand.shape != commands.shape:
-        raise ValueError("Demand and commands must be matching hour-by-feeder matrices")
+    if commands.shape != demand.shape or not np.isin(commands, [0, 1]).all():
+        raise ValueError("Expected a binary command per feeder-hour")
     hours, count = demand.shape
-    if (supply.shape != (hours,) or weights.shape != (count,) or critical.shape != (count,)
-            or not np.isin(commands, [0, 1]).all() or not np.isin(critical, [0, 1]).all()
-            or any(not np.isfinite(a).all() or (a < 0).any() for a in (demand, supply, weights))):
-        raise ValueError("Invalid station replay inputs")
-    critical = critical.astype(bool)
     shed_streak = np.zeros(count, dtype=int)
     outage_streak = np.zeros(count, dtype=int)
     outage_total = np.zeros(count, dtype=int)
@@ -42,7 +34,7 @@ def replay_station(demand, supply, weights, critical, commands):
         shed = command & ~critical
         score.critical_penalty += 30 * int((command & critical).sum())
         draw = (demand[h] * pickup_multiplier(shed_streak))[~shed].sum()
-        overloaded = draw > supply[h] + 1e-9
+        overloaded = excess_mw(draw, supply[h]) > 0
         score.overload_hours += int(overloaded)
         off = shed | overloaded
         score.unserved_cost += float(demand[h, off] @ weights[off])

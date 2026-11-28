@@ -114,10 +114,12 @@ From the repository root, run the following with the project dependencies instal
 
 ```powershell
 python run.py --input data/test --out outputs/
-python -m unittest task_c_mvp.test_plan
+python -m unittest task_c_mvp.test_plan task_c_mvp.test_stress task_c_mvp.test_pipeline
 python -m task_c_mvp.validate
 ```
 
 The UI can import `generate_submissions(folder)` from `run.py` to receive the A, B and C DataFrames in template order. For standalone planning with a two-column demand forecast, call `make_plan(sub_b, station_supply, feeders, task_b_rows=rows)`. The mapping supplies each forecast's feeder and hour. A forecast already joined to those keys works with three positional arguments.
 
 The validation command fits a temporary historical demand model, selects the safety margin on early June dates, and evaluates it on later dates. Each date uses a seven-day input window and observed weather. Synthetic supply is 90%, 100% or 110% of the prior-week typical load, scaled by a further 0.85 from 17:00. The replay counts all actual outage hours toward duration penalties and only scheduled hours toward restoration pick-up. Results are in MODEL_CARD.md.
+
+The integration tests use the local dataset and both packaged models. They compare each shuffled and renumbered test window with its full-batch result, then exercise the planner on 300 repeated windows. Export writers share an OS lock. If a CSV is open in a program that blocks replacement, the CLI restores the previous files and reports the error. Close the file and retry.
