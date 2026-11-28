@@ -1,0 +1,26 @@
+# Hackathon materials / data — do NOT commit (large + organizer-owned)
+*.zip
+*.pdf
+/data/
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+
+# Trained models are large — share via the agreed models/ note, not git, unless small
+# (comment the next line out if you decide to commit small .pkl models)
+# *.pkl
+
+# Outputs
+submission_*.csv
+/outputs/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
