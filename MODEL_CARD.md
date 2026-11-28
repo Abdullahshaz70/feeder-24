@@ -31,12 +31,12 @@
 - Model size 3.5 MB; train time ~35 s.
 
 ## Task C — Shedding plan (Shafique)
-- Heuristic: _TODO_
-- **Safety margin below available_mw: _TODO_**
+- Hourly, evaluate all eligible feeder subsets at each station. Minimize weighted lost MW within the supply budget, include restoration pick-up, keep critical feeders on, and enforce 2 consecutive / 6 daily scheduled hours. If the budget is infeasible, minimize predicted excess first.
+- Safety margin **0%** had the lowest replay cost among seven margins (0–15%) on eight June selection dates. A separate forecaster trained before June supplied historical predictions. Seven later June dates, five stations and three simulated supply profiles gave **105,359.44** cost versus **343,040.96** for shedding nothing (69.3% lower). Supply was synthesized from the previous week's same-hour loads. On holdout, 75.1% of demand was observed after cleaning and the remainder used prior-week estimates. Observed weather substitutes for historical forecasts.
 
 ## System
-- Total model size: _TODO_
-- Full run time (`run.py` on one test folder): _TODO_
+- Both packaged models total 3,659,361 bytes.
+- Full CLI run on all 15 supplied windows took 12.3 s wall time on Shafique's Windows machine, including Python startup.
 
 ### Task A validation results · Hamza · 28 November 2026
 

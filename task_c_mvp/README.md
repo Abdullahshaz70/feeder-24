@@ -107,3 +107,17 @@ end-to-end from hour 1.
 ## 7. Git
 Branch `lane/shafique-task-c-mvp`. Work in `task_c_mvp/` and own `run.py`. `git pull origin
 main` to pick up real `core/` + `task_a/` as they land; until then, stubs.
+
+## Verified planner and CLI handoff
+
+From the repository root, run the following with the project dependencies installed.
+
+```powershell
+python run.py --input data/test --out outputs/
+python -m unittest task_c_mvp.test_plan
+python -m task_c_mvp.validate
+```
+
+The UI can import `generate_submissions(folder)` from `run.py` to receive the A, B and C DataFrames in template order. For standalone planning with a two-column demand forecast, call `make_plan(sub_b, station_supply, feeders, task_b_rows=rows)`. The mapping supplies each forecast's feeder and hour. A forecast already joined to those keys works with three positional arguments.
+
+The validation command fits a temporary historical demand model, selects the safety margin on early June dates, and evaluates it on later dates. Each date uses a seven-day input window and observed weather. Synthetic supply is 90%, 100% or 110% of the prior-week typical load, scaled by a further 0.85 from 17:00. The replay counts all actual outage hours toward duration penalties and only scheduled hours toward restoration pick-up. Results are in MODEL_CARD.md.

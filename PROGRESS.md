@@ -40,11 +40,12 @@ Status legend: ✅ done · 🔄 in progress · ⬜ not started.
   - *Done when:* CV ROC-AUC + F1 reported in MODEL_CARD and submission validates.
 
 
-## PHASE 4 — Task C Shedding + MVP  (Abdullah Shafique)  🔄 NEXT
-- [ ] ⬜ Pull `main`, confirm `predict_demand(data)` runs on his machine.
-- [ ] ⬜ `make_plan()` greedy optimizer (priority_weight×demand, critical-safe, 2h/6h caps, pick-up).
-- [ ] ⬜ Replay simulator to tune `safety_margin`; beat the "shed nothing" cost.
-- [ ] ⬜ `run.py` entry point → writes all 3 submission CSVs from a folder.
+## PHASE 4 — Task C Shedding + MVP  (Abdullah Shafique)  🔄 Planner and CLI verified
+- [x] ✅ Pull `main`, confirm `predict_demand(data)` runs on his machine.
+- [x] ✅ `make_plan()` hourly subset optimizer (priority_weight×demand, critical-safe, 2h/6h caps, pick-up).
+- [x] ✅ Replay simulator to tune `safety_margin`; beat the "shed nothing" cost.
+- [x] ✅ `run.py` entry point → writes all 3 submission CSVs from a folder.
+- Verified on all 15 windows: 2,400 / 14,400 / 14,400 rows with template IDs and columns. The 1,757 scheduled outages include zero critical commands. Maximum scheduled outages per feeder were 6 hours/day and 2 consecutive hours. A shuffled single-window folder also passed. Held-out simulated replay cost fell 69.3% versus shedding nothing.
 - [ ] ⬜ Streamlit MVP: pick station+day, show forecast/risk/plan, download 3 CSVs.
   - *Done when:* `python run.py --input data/test --out outputs/` makes 3 valid CSVs and the app runs.
 
@@ -60,9 +61,9 @@ Status legend: ✅ done · 🔄 in progress · ⬜ not started.
 ---
 
 ### What to do RIGHT NOW
-1. **Shahzad:** core + Task B done. Build `run.py` + stubs so the team can run end-to-end today, then help integrate.
+1. **Shahzad:** core + Task B done. Help integrate the verified CLI and models into the demo.
 2. **Hamza:** Task A is complete on main. The trained model is included and ready for MVP integration.
-3. **Shafique:** start Phase 4 (Task C + MVP).
+3. **Shafique:** Task C and CLI verified on the Shafique branch. Dashboard handoff is pending.
 
 ## Hamza's verified Task A handoff · 28 November 2026
 
