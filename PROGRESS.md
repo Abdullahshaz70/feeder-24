@@ -90,3 +90,8 @@ All choices made on our own validation, never on the leaderboard.
 - [x] **Task A:** tested temperature/load-trend features, bigger models, and target-day shedding. None beat Hamza's model on forward CV → unchanged.
 - [x] **Task C look-ahead (~15:35):** whole-day beam search replaces hour-by-hour greedy as default. June holdout cost **81,105 → 78,251**; also better on selection days. `python -m task_c_mvp.validate_beam`.
 - [x] **Overfitting checks:** Task B better in all 4 separate periods (−4% to −7%, best in summer/autumn like the test). Task A stable AUC 0.74–0.79 across all periods. No choice was made from the leaderboard.
+
+## Hamza — final comparison against 07d5b36
+- [x] Added feeder/hour identity. Same-window demand RMSE improved from 0.4737 to 0.4681 MW.
+- [x] Kept beam as default. June cost improved from 78,251 to 76,273; April cost rose from 69,157 to 69,205. Risk planner remains experimental.
+- [x] Verified 20 tests, frontend build, template IDs and byte-identical Task A. See stats.md for the comparisons.

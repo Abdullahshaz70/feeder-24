@@ -86,7 +86,7 @@ def models():
     bundle = getattr(p, "demand_bundle", None) or {}
     demand = {"RMSE (MW)": round(float(bundle["val_rmse"]), 4), "R²": round(float(bundle["val_r2"]), 4)} \
         if "val_rmse" in bundle else {}
-    demand["Day-ahead RMSE (MW)"] = 0.4737  # python -m core.backtest_demand, recorded in MODEL_CARD.md
+    demand["Day-ahead RMSE (MW)"] = 0.4681  # python -m core.backtest_demand, recorded in MODEL_CARD.md
     return {"source": "Saved model bundle + MODEL_CARD.md · recorded validation", "metrics": {
         "demand": demand,
         "trip": {"ROC-AUC": 0.7864, "F1": 0.3624}},

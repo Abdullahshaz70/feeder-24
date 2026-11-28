@@ -25,7 +25,7 @@ import warnings
 import pandas as pd
 import numpy as np
 
-CAT_COLS = ["category", "loss_band", "grid_station"]
+CAT_COLS = ["category", "loss_band", "grid_station", "feeder_key", "feeder_hour"]
 LAG_DAYS = [1, 2, 3, 7]
 FEATURES = [
     "hour", "dow", "month", "is_weekend", "is_holiday", "ramadan",
@@ -156,6 +156,8 @@ def _add_context(g: pd.DataFrame, data: dict) -> pd.DataFrame:
     fe = data["feeders"][["feeder_id", "grid_station", "category", "capacity_mw",
                           "transformer_age_years", "loss_band", "priority_weight"]]
     g = g.merge(fe, on="feeder_id", how="left")
+    g["feeder_key"] = g["feeder_id"]
+    g["feeder_hour"] = g["feeder_id"].astype(str) + "_" + g["hour"].astype(str)
     for c in CAT_COLS:
         g[c] = g[c].astype("category")
     return g

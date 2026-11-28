@@ -12,10 +12,10 @@ import joblib
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
-from core.features import build_features, FEATURES
+from core.features import build_features, FEATURES, CAT_COLS
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "models", "demand.pkl")
-CAT = ["category", "loss_band", "grid_station"]
+CAT = CAT_COLS
 SCALE_FLOOR = 0.2  # MW; keeps the ratio target stable for nearly idle feeders
 PARAMS = dict(objective="huber", alpha=1.5, n_estimators=500, learning_rate=0.05, num_leaves=64,
               subsample=0.8, subsample_freq=1, colsample_bytree=0.8, min_child_samples=40,
@@ -53,11 +53,12 @@ def training_frame(feats: pd.DataFrame, trips: pd.DataFrame | None) -> pd.DataFr
 
 
 def fit_models(train: pd.DataFrame, features=FEATURES) -> dict:
-    model = lgb.LGBMRegressor(**PARAMS).fit(_X(train, features), train.load_mw, categorical_feature=CAT)
+    categories = [c for c in CAT if c in features]
+    model = lgb.LGBMRegressor(**PARAMS).fit(_X(train, features), train.load_mw, categorical_feature=categories)
     scale = train.feeder_mean.clip(lower=SCALE_FLOOR)
     ok = scale.notna()
     ratio = lgb.LGBMRegressor(**PARAMS).fit(_X(train[ok], features), (train.load_mw / scale)[ok],
-                                            categorical_feature=CAT)
+                                            categorical_feature=categories)
     return {"model": model, "ratio_model": ratio, "features": list(features)}
 
 

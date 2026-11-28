@@ -26,7 +26,7 @@ The final fit used 75,480 blocks. The saved model is 61,699 bytes. Median Task A
 
 ## Task B — Demand forecast (Shahzad)
 - Model: average of two LightGBM regressors (Huber loss, 500 trees each): one predicts
-  MW directly, one predicts MW ÷ the feeder's 7-day mean. 28 features: calendar, target-hour weather, temperature
+  MW directly, one predicts MW ÷ the feeder's 7-day mean. 30 features: feeder identity, feeder × hour, calendar, target-hour weather, temperature
   change vs 24 h earlier, feeder metadata, and **day-ahead** load history only: same
   hour 1/2/3/7 days earlier, same-hour 7-day mean/max, previous-day mean/max, 7-day
   mean/std. Every load feature for day D uses loads up to 23:00 of D-1 and at most 7
@@ -36,13 +36,13 @@ The final fit used 75,480 blocks. The saved model is 61,699 bytes. Median Task A
   below true demand).
 - Validation: **honest day-ahead backtest** (`python -m core.backtest_demand`: 19
   held-out days rebuilt as test-style windows, 13,758 feeder-hours, truth = clean
-  demand) **RMSE 0.474 MW** (single L2 model on the same protocol: 0.491; Huber,
+  demand) **RMSE 0.4681 MW** (single L2 model on the same protocol: 0.491; Huber,
   ratio target, larger trees and ensembles compared on this backtest only).
-  45-day holdout RMSE 0.472 MW, R² 0.937 (same-hour 7-day mean baseline 0.955).
+  45-day holdout RMSE 0.4661 MW, R² 0.9385 (same-hour 7-day mean baseline 0.955).
 - Correction made during the day: the first version used rolling means that included
   same-day hours. It reported RMSE 0.631, but the day-ahead backtest gave **1.033**
   (0.661 after the fix, with trip hours still in the truth).
-- Model size 2.3 MB; train time ~50 s.
+- Model size 3.19 MB; training and validation took 91 s.
 
 ## Task C — Shedding plan (Shafique)
 - **Whole-day beam search** per station (`plan_beam`, width 16) over all feeder subsets
@@ -60,14 +60,16 @@ The final fit used 75,480 blocks. The saved model is 61,699 bytes. Median Task A
   Beam vs greedy: `python -m task_c_mvp.validate_beam` (same protocol).
 - **Chosen: beam search, soft caps, safety margin 7.5%** (7.5% chosen with both the old
   and new Task B forecaster; 5–10% all within 5%, so not a knife-edge). With the
-  shipped forecaster, June 17–29 holdout cost: **78,251** (beam) vs 81,105 (greedy,
+  previous Huber forecaster, June 17–29 holdout cost: **78,251** (beam) vs 81,105 (greedy,
   soft) vs 180,565 (greedy, hard caps, 0%) vs **547,016** shedding nothing (−86%).
   Beam also wins on the selection days (110,657 vs 115,257).
 
+- With feeder/hour identity added, the default beam scored 76,273 on the same June replay and 69,205 in April. The experimental forecast-error policy scored 71,947 and 73,063 respectively. The April regression keeps it opt-in.
+
 ## System
-- Both packaged models total **2.38 MB** (2,379,682 bytes).
+- Both packaged models total **3.25 MB** (3,250,506 bytes); the optional C calibration adds 49,632 bytes.
 - Full run (`python run.py --input data/test --out submission/`, all 15 windows, A+B+C)
-  **13.6 s** wall time including Python startup, on a Windows laptop.
+  **26.0 s** as timed by the CLI on a Windows laptop during parallel validation.
 - Overfitting checks: Task B new vs submitted model on 4 separate periods, each
   trained only on earlier data: −6.0% (Jul–Aug 2025), −6.8% (Sep–Oct 2025), −4.2%
   (Dec–Jan), −4.3% (May–Jun 2026) RMSE. Task A AUC 0.74–0.79 on all 5 forward

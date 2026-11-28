@@ -1,5 +1,24 @@
 # FEEDER-24 — Run comparison: previous submission vs current run
 
+## Latest candidate — Hamza's independent verification against `07d5b36`
+
+Task B adds two categorical inputs to Shahzad's Huber ensemble: feeder identity and feeder × hour. Both use information available before the forecast. Task A retains its locked classifier and threshold. Task C ships the existing beam planner with the new demand predictions.
+
+| Chronological evaluation (lower is better) | Partner | New default |
+|---|---:|---:|
+| B · same 19 test-style days, 13,758 clean feeder-hours, RMSE in MW | 0.4737 | **0.4681** |
+| B · July–August 2025, all 44,489 eligible hours | 0.4551 | **0.4411** |
+| B · September–October 2025, all 46,481 eligible hours | 0.3165 | **0.3098** |
+| B · April 2026, all 24,550 eligible hours | 0.38175 | 0.38170 |
+| C · late April replay cost (overloaded station-hours) | **69,157** (60) | 69,205 (58) |
+| C · late June replay cost (overloaded station-hours) | 78,251 (170) | **76,273** (170) |
+
+Each B comparison fits both models before the start of its evaluation period. The all-hour checks use the chronological feature table; the 19-day check rebuilds each input window independently. April was effectively flat. Test labels are hidden.
+
+**Experimental C policy.** `python -m task_c_mvp.validate_risk` compares both forecasts and planners on the same seven evaluation days and four synthetic supply scenarios per month. The risk planner uses correlated feeder forecast errors from the preceding month, obtained from a model trained before that month. It cost **71,947** in June (82 overloads) but **73,063** in April (26 overloads). The April cost increase disqualified it as a default. Use `planner="risk"` for experiments with the packaged June calibration. Historical demand during missing hours is approximated from prior-week profiles.
+
+The remaining sections document the earlier comparison and its historical leaderboard estimates.
+
 For Hamza to re-test before we resubmit. Every number below comes from code in this
 repo. **Nothing was chosen by looking at the leaderboard.**
 
@@ -150,10 +169,10 @@ python -m task_c_mvp.validate_beam
 ```
 
 Tick when done:
-- [ ] All tests pass
-- [ ] `outputs/submission_a/b/c.csv` row IDs match the templates (prints `True` three times)
-- [ ] Task A unchanged (prints `True`)
-- [ ] (optional) backtest prints RMSE ≈ 0.4737; validate_beam prints holdout ≈ 78,251
+- [x] All 20 unit and pipeline tests pass. Frontend production build passed.
+- [x] `outputs/submission_a/b/c.csv` row IDs match the templates (prints `True` three times)
+- [x] Task A unchanged (prints `True`)
+- [x] Independently reproduced partner backtest RMSE 0.4737 and June beam cost 78,251 on the matching replay.
 
 To regenerate the **previous** run for comparison:
 `git worktree add ../prev 4e46836` then, inside it,
