@@ -30,14 +30,15 @@ Status legend: ✅ done · 🔄 in progress · ⬜ not started.
 
 ---
 
-## PHASE 3 — Task A Trip Risk  (Hamza Zeeshan)  🔄 In progress
+## PHASE 3 — Task A Trip Risk (Hamza Zeeshan) ✅ DONE — merged into main
 - [x] ✅ Hamza verified the environment, all 17 local CSVs, and the shared feature builder. All 2,400 test blocks have six hourly rows.
 - Validation in progress on `lane/hamza-task-a`. Each forecast uses a seven-day history ending at midnight. Training complaint counts change within a day, while the test snapshot repeats across all four blocks.
-- [ ] ⬜ Build block-level training frame from `task_a_labels.csv` + aggregated features + trip history.
-- [ ] ⬜ Train LightGBM classifier → `task_a/models/trip.pkl`.
-- [ ] ⬜ Pick F1 cut-off on time-based CV **before any scoreboard** (write it in MODEL_CARD).
-- [ ] ⬜ `predict_trip(data, feats)` → valid `submission_a.csv` (2,400 rows, trip_prob∈[0,1]).
+- [x] ✅ Build block-level training frame from `task_a_labels.csv` + aggregated features + trip history.
+- [x] ✅ Train LightGBM classifier → `task_a/models/trip.pkl`.
+- [x] ✅ Pick F1 cut-off on time-based CV **before any scoreboard** (write it in MODEL_CARD).
+- [x] ✅ `predict_trip(data, feats)` → valid `submission_a.csv` (2,400 rows, trip_prob∈[0,1]).
   - *Done when:* CV ROC-AUC + F1 reported in MODEL_CARD and submission validates.
+
 
 ## PHASE 4 — Task C Shedding + MVP  (Abdullah Shafique)  🔄 NEXT
 - [ ] ⬜ Pull `main`, confirm `predict_demand(data)` runs on his machine.
@@ -60,7 +61,7 @@ Status legend: ✅ done · 🔄 in progress · ⬜ not started.
 
 ### What to do RIGHT NOW
 1. **Shahzad:** core + Task B done. Build `run.py` + stubs so the team can run end-to-end today, then help integrate.
-2. **Hamza:** build and validate the midnight trip-risk forecast on `lane/hamza-task-a`.
+2. **Hamza:** Task A is complete on main. The trained model is included and ready for MVP integration.
 3. **Shafique:** start Phase 4 (Task C + MVP).
 
 ## Hamza's verified Task A handoff · 28 November 2026
