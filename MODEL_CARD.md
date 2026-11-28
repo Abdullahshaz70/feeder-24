@@ -37,3 +37,11 @@
 ## System
 - Total model size: _TODO_
 - Full run time (`run.py` on one test folder): _TODO_
+
+### Task A validation results · Hamza · 28 November 2026
+
+A seven-leaf LightGBM uses feeder metadata, block weather, calendar, and up to seven preceding days of load, voltage and trip starts. Training uses observed weather as a proxy for forecasts. A previous-evening complaint count gave no measurable validation gain and was omitted.
+
+Four expanding chronological folds (July 2025–May 2026, 52,740 blocks) gave ROC-AUC **0.7580** and F1 **0.2580**. The F1 cut-off of **0.13096688593018696** was locked before scoring June. On that holdout, ROC-AUC was **0.7864** and F1 **0.3624**. The feeder/block historical-rate baseline scored **0.7324** and **0.3067** respectively.
+
+The final fit used 75,480 blocks. The saved model is 61,699 bytes. Median Task A inference was 0.26 s per window after shared hourly feature construction.

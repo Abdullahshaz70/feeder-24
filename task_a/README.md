@@ -86,3 +86,9 @@ re-tune it to the scoreboard (hidden windows will punish it).
 ## 6. Git
 Branch `lane/hamza-task-a`. Work only in `task_a/`. `git pull origin main` to get Shahzad's
 latest `core/`. While `core` is stub-only, mock `feats` so you're never blocked.
+
+## Running the verified implementation
+
+From the repository root, run `python task_a/train.py` once to create `task_a/models/trip.pkl` on a fresh checkout with the organizer's training files. Hamza's working copy already has the fitted model.
+
+Run `python -m task_a.model --input data/test --out outputs/submission_a.csv` to generate Task A alone. The MVP calls `task_a.model.predict_trip(data, feats)` with the same objects used by the demand model. Run `python -m unittest task_a.test_features` for the cutoff and window-isolation regression checks. The model card records the selected features, validation results and locked threshold.

@@ -62,3 +62,11 @@ Status legend: ✅ done · 🔄 in progress · ⬜ not started.
 1. **Shahzad:** core + Task B done. Build `run.py` + stubs so the team can run end-to-end today, then help integrate.
 2. **Hamza:** build and validate the midnight trip-risk forecast on `lane/hamza-task-a`.
 3. **Shafique:** start Phase 4 (Task C + MVP).
+
+## Hamza's verified Task A handoff · 28 November 2026
+
+- [x] Built 75,480 labeled blocks after the seven-day warm-up. Each day uses only meter readings and trip starts before local midnight.
+- [x] Selected the seven-leaf LightGBM without complaints across four forward folds. Locked the F1 threshold at 0.13096688593018696 before evaluating June. June ROC-AUC was 0.7864 and F1 was 0.3624.
+- [x] Generated 2,400 valid predictions in sample order, including 323 positive flags. All 15 windows reproduced the batch output exactly when loaded alone with shuffled rows and new window IDs. Three regression checks passed.
+- [x] Replayed one historical day as a fresh window. All 38 candidate features matched across the 160 feeder-block rows when supplied the same weather.
+- **MVP integration** — The training and inference source is on `lane/hamza-task-a`. The verified model is local to Hamza's checkout. On a fresh checkout, run `python task_a/train.py` once with the organizer's training files before the demo. At demo time call `task_a.model.predict_trip(data, feats)` with the shared loader and hourly features.
