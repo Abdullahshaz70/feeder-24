@@ -65,14 +65,19 @@ The final fit used 75,480 blocks. The saved model is 61,699 bytes. Median Task A
   Beam also wins on the selection days (110,657 vs 115,257).
 
 - With feeder/hour identity added, the default beam scored 76,273 on the same June replay and 69,205 in April. The experimental forecast-error policy scored 71,947 and 73,063 respectively. The April regression keeps it opt-in.
+- The 7.5% margin was fixed before the feeder-identity change. With the new forecaster
+  the June selection days favour 5% by 1.7% (109,264 vs 111,186), which is within
+  noise, so the margin was not re-tuned.
 
 ## System
 - Both packaged models total **3.25 MB** (3,250,506 bytes); the optional C calibration adds 49,632 bytes.
 - Full run (`python run.py --input data/test --out submission/`, all 15 windows, A+B+C)
-  **26.0 s** as timed by the CLI on a Windows laptop during parallel validation.
+  **14.3 s** wall time including Python startup, on a Windows laptop.
 - Overfitting checks: Task B new vs submitted model on 4 separate periods, each
   trained only on earlier data: −6.0% (Jul–Aug 2025), −6.8% (Sep–Oct 2025), −4.2%
-  (Dec–Jan), −4.3% (May–Jun 2026) RMSE. Task A AUC 0.74–0.79 on all 5 forward
+  (Dec–Jan), −4.3% (May–Jun 2026) RMSE. Feeder identity on top of that, same protocol
+  (checked independently by Shahzad): −3.2% (Jul–Aug), −4.1% (Sep–Oct), −2.3%
+  (Dec–Jan), −0.3% (Mar–Apr), −0.1% (May–Jun), never worse. Task A AUC 0.74–0.79 on all 5 forward
   periods; locked cut-off within ~0.01 F1 of each period's best in 4 of 5. Nothing was
   tuned on the leaderboard.
 - MVP: React frontend + local FastAPI backend (`backend/`) that loads the same models
